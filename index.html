@@ -163,6 +163,7 @@ function route(){
   }catch{alert('Ce lien est incomplet ou abîmé.');location.hash=''}
 }
 
+function compter(nom){if(window.goatcounter&&goatcounter.count)goatcounter.count({path:nom,title:nom,event:true})}
 $('form').onsubmit=ev=>{ev.preventDefault();
   const d=[+document.querySelector('[name=occ]:checked').value,$('dest').value.trim(),$('exp').value.trim(),$('message').value.trim(),+$('type').value];
   if(!d[1]||!d[2]||!d[3])return alert('Veuillez remplir tous les champs.');
@@ -170,9 +171,10 @@ $('form').onsubmit=ev=>{ev.preventDefault();
   $('lien').value=url;$('voir').href=url;
   $('whatsapp').href='https://wa.me/?text='+encodeURIComponent(`🎁 J’ai une surprise pour toi : ${url}`);
   $('alerte').hidden=/^https?:/.test(location.protocol);
-  montrer('pret');
+  montrer('pret');compter('surprise-creee');
 };
-$('copier').onclick=async()=>{
+$('whatsapp').onclick=()=>compter('partage-whatsapp');
+$('copier').onclick=async()=>{compter('lien-copie');
   try{await navigator.clipboard.writeText($('lien').value)}catch{$('lien').select();document.execCommand('copy')}
   $('copier').textContent='Lien copié ✓';setTimeout(()=>$('copier').textContent='Copier le lien',2000)};
 $('modifier').onclick=()=>{montrer('accueil');aller('creation')};
@@ -208,7 +210,7 @@ function forme(nom){const s=document.createElement('span');s.className='pluie '+
   if(nom==='bulle')s.style.width=s.style.height=18+Math.random()*28+'px';
   document.body.append(s);setTimeout(()=>s.remove(),7000)}
 function pluie(signe){const s=document.createElement('span');s.className='pluie';s.textContent=signe;s.style.left=Math.random()*92+'%';document.body.append(s);setTimeout(()=>s.remove(),6000)}
-$('ouvrir').onclick=()=>{$('ferme').hidden=true;$('ouvert').hidden=false;
+$('ouvrir').onclick=()=>{compter('surprise-ouverte');$('ferme').hidden=true;$('ouvert').hidden=false;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const E={1:[()=>pluie('❤️'),350],2:[()=>pluie('⭐'),350],3:[()=>forme('confetti'),90],4:[()=>forme('petale'),300],5:[()=>forme('filante'),400],6:[()=>forme('bulle'),300]};
   const [effet,delai]=E[donnees.t]||[feu,800];
@@ -216,5 +218,7 @@ $('ouvrir').onclick=()=>{$('ferme').hidden=true;$('ouvert').hidden=false;
 for(let i=0;i<70;i++){const e=document.createElement('i');e.className='etoile';e.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*2}s`;document.body.prepend(e)}
 addEventListener('hashchange',route);route();
 </script>
+<script>window.goatcounter={path:location.pathname}</script>
+<script data-goatcounter="https://surprise-magique.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
