@@ -34,15 +34,40 @@ input[type=text],textarea,select{width:100%;font:16px Georgia,serif;padding:12px
 .pluie{position:fixed;top:-40px;animation:tombe 6s linear forwards;font-size:24px;pointer-events:none}
 @keyframes tombe{to{transform:translateY(110vh)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.pluie{display:none}}
+nav{position:sticky;top:env(safe-area-inset-top);z-index:2;background:#000;border-bottom:1px solid #6b5520;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px}
+nav button,.cat{background:none;border:1px solid #6b5520;color:var(--clair);border-radius:20px;padding:8px 14px;font:15px Georgia,serif;cursor:pointer}
+nav button:first-child{color:var(--or);font-weight:bold;border:0}
+main.large{max-width:62rem}
+.bloc{scroll-margin-top:110px;margin-bottom:40px}
+#form{max-width:34rem;margin:auto}
+.cats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cat[aria-pressed=true]{background:var(--or);color:#000}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
+.carte{border:1px solid #6b5520;border-radius:16px;padding:18px;background:#0d0b06;display:flex;flex-direction:column}
+.carte b{font-size:2.4rem}.carte h3{color:var(--or);margin:8px 0}.carte p{flex:1;margin:0}
+.confetti{width:9px;height:14px;animation:confetti 4s linear forwards}
+@keyframes confetti{to{transform:translateY(110vh) rotate(900deg)}}
+.petale{width:18px;height:22px;border-radius:80% 0 70% 30%;background:linear-gradient(135deg,#ff7a95,#b80f36);animation:petale 7s ease-in forwards}
+@keyframes petale{50%{transform:translate(50px,55vh) rotate(180deg)}to{transform:translate(-20px,110vh) rotate(380deg)}}
+.filante{width:110px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#ffe08a,#fff);box-shadow:0 0 8px #ffe08a;animation:filante 1.6s linear forwards}
+@keyframes filante{from{transform:rotate(35deg)}to{transform:rotate(35deg) translateX(100vh);opacity:0}}
+.bulle{top:auto;bottom:-50px;border-radius:50%;border:2px solid #ffe08a;background:radial-gradient(circle at 30% 30%,#fff,rgba(233,189,75,.15) 40%);box-shadow:0 0 16px #e9bd4b;animation:bulle 6s ease-in forwards}
+@keyframes bulle{to{transform:translate(30px,-115vh)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<nav id="nav"><button data-va="haut">✨ Surprise Magique</button><button data-va="categories">Catégories</button><button data-va="modeles">Modèles</button><button data-va="creation">Créer une surprise</button></nav>
 <main>
 
 <section id="accueil">
 <h1>✨ Surprise Magique ✨</h1>
 <p>Créez une surprise personnalisée et partagez-la avec ceux que vous aimez.</p>
+<div style="max-width:22rem;margin:0 auto 40px"><button class="btn" data-va="creation">Créer une surprise</button><button class="btn bis" data-va="modeles">Découvrir les modèles</button></div>
+<div class="bloc" id="categories"><h2>Catégories</h2><div class="cats" id="liste-cat"></div></div>
+<div class="bloc"><h2>Modèles populaires</h2><div class="grille" id="populaires"></div></div>
+<div class="bloc" id="modeles"><h2>Bibliothèque de modèles</h2><p>12 modèles gratuits</p><div class="cats" id="filtres"></div><div class="grille" id="biblio"></div></div>
+<div class="bloc" id="creation">
 <form id="form">
 <h2>Choisissez l’occasion</h2>
 <div class="choix" id="occasions"></div>
@@ -57,9 +82,14 @@ input[type=text],textarea,select{width:100%;font:16px Georgia,serif;padding:12px
 <option value="0">Feux d’artifice</option>
 <option value="1">Pluie de cœurs</option>
 <option value="2">Pluie d’étoiles</option>
+<option value="3">Pluie de confettis 🎊</option>
+<option value="4">Pluie de pétales de roses 🌹</option>
+<option value="5">Étoiles filantes 🌠</option>
+<option value="6">Bulles lumineuses ✨</option>
 </select>
 <button class="btn">Créer ma surprise</button>
 </form>
+</div>
 </section>
 
 <section id="pret" hidden>
@@ -87,7 +117,21 @@ input[type=text],textarea,select{width:100%;font:16px Georgia,serif;padding:12px
 
 <script>
 const $=id=>document.getElementById(id);
-const OCC=[['🎂','Anniversaire','Joyeux anniversaire !'],['❤️','Amour','Un message d’amour'],['🎆','Bonne année','Bonne et heureuse année !'],['💍','Mariage','Félicitations aux mariés !'],['🌷','Fête des mères','Bonne fête, Maman !'],['🙏','Remerciements','Merci du fond du cœur']];
+const OCC=[['🎂','Anniversaire','Joyeux anniversaire !'],['❤️','Amour','Un message d’amour'],['🎆','Bonne année','Bonne et heureuse année !'],['💍','Mariage','Félicitations aux mariés !'],['🌷','Fête des mères','Bonne fête, Maman !'],['🙏','Remerciements','Merci du fond du cœur'],['🏆','Félicitations','Toutes mes félicitations !'],['🤝','Amitié','À notre amitié'],['💪','Encouragements','Courage, je crois en toi !']];
+// Modèles : [catégorie, titre, description, message, effet]. Ajoutez une ligne pour un nouveau modèle.
+const MODELES=[
+[0,'Joyeux anniversaire','Des vœux chaleureux et festifs.','Joyeux anniversaire ! Que cette nouvelle année de ta vie t’apporte la santé, la joie et la réussite.',0],
+[0,'Une année de plus','Un message tendre pour un proche.','Une année de plus, et toujours autant de bonheur de t’avoir dans ma vie. Passe une merveilleuse journée !',2],
+[1,'Je t’aime','Une déclaration simple et sincère.','Tu rends mes journées plus belles. Je voulais simplement te dire que je t’aime.',1],
+[1,'Tu me manques','Pour se rapprocher malgré la distance.','La distance n’y change rien : je pense à toi et tu me manques beaucoup.',1],
+[2,'Meilleurs vœux','Santé, paix et réussite.','Que cette nouvelle année vous apporte la santé, la paix et la réussite. Que vos projets avancent et que la joie habite votre maison.',0],
+[3,'Vive les mariés','Pour féliciter un couple.','Que votre union soit remplie d’amour, de complicité et de bonheur. Félicitations à vous deux !',1],
+[4,'Merci Maman','Un hommage plein de douceur.','Maman, merci pour ton amour et tout ce que tu fais pour moi. Bonne fête !',1],
+[5,'Un grand merci','Pour exprimer sa reconnaissance.','Merci pour ton aide et ta gentillesse. Cela compte beaucoup pour moi.',2],
+[6,'Bravo !','Pour saluer une réussite.','Bravo pour cette belle réussite ! Ton travail et ta persévérance ont payé.',0],
+[6,'Nouveau départ','Nouveau poste ou nouveau projet.','Félicitations pour cette nouvelle étape ! Je te souhaite beaucoup de succès.',2],
+[7,'Mon ami précieux','Pour célébrer l’amitié.','Merci d’être là dans les bons comme dans les mauvais moments. Ton amitié est précieuse.',2],
+[8,'Tu vas y arriver','Un coup de pouce pour avancer.','N’abandonne pas. Tu as déjà fait un beau chemin et je crois en toi.',2]];
 const base=location.href.split('#')[0];
 OCC.forEach((o,i)=>{$('occasions').insertAdjacentHTML('beforeend',`<label><input type="radio" name="occ" value="${i}" ${i?'':'checked'}><span>${o[0]} ${o[1]}</span></label>`)});
 
@@ -99,7 +143,7 @@ function couleurs(el,nom){el.textContent='';const C=['#ff3b3b','#3d8bff','#ffe13
 Array.from(nom).forEach((l,i)=>{const s=document.createElement('span');s.textContent=l;s.style.color=C[i%5];el.append(s)})}
 
 let donnees,minuteur;
-function montrer(id){['accueil','pret','surprise'].forEach(s=>$(s).hidden=s!==id);scrollTo(0,0)}
+function montrer(id){['accueil','pret','surprise'].forEach(s=>$(s).hidden=s!==id);$('nav').hidden=id==='surprise';document.querySelector('main').classList.toggle('large',id==='accueil');scrollTo(0,0)}
 function route(){
   clearInterval(minuteur);etincelles=[];
   const h=location.hash;
@@ -130,7 +174,23 @@ $('form').onsubmit=ev=>{ev.preventDefault();
 $('copier').onclick=async()=>{
   try{await navigator.clipboard.writeText($('lien').value)}catch{$('lien').select();document.execCommand('copy')}
   $('copier').textContent='Lien copié ✓';setTimeout(()=>$('copier').textContent='Copier le lien',2000)};
-$('modifier').onclick=()=>montrer('accueil');
+$('modifier').onclick=()=>{montrer('accueil');aller('creation')};
+
+// Navigation, catégories et bibliothèque
+function aller(id){if(id==='haut')return scrollTo({top:0,behavior:'smooth'});$(id).scrollIntoView({behavior:'smooth'})}
+document.querySelectorAll('[data-va]').forEach(b=>b.onclick=()=>{
+  if($('accueil').hidden){history.replaceState(null,'',base);route()}
+  aller(b.dataset.va)});
+function cartes(zone,liste){zone.textContent='';liste.forEach(([cat,titre,desc,msg,effet])=>{
+  const a=document.createElement('article');a.className='carte';
+  a.innerHTML=`<b>${OCC[cat][0]}</b><h3>${titre}</h3><p>${desc}</p><small>${OCC[cat][1]}</small><button class="btn">Utiliser ce modèle</button>`;
+  a.querySelector('button').onclick=()=>{document.querySelector(`[name=occ][value="${cat}"]`).checked=true;$('message').value=msg;$('type').value=effet;aller('creation');$('dest').focus({preventScroll:true})};
+  zone.append(a)})}
+function filtrer(n){cartes($('biblio'),MODELES.filter(m=>n<0||m[0]===n));[...$('filtres').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n+1))}
+function bouton(zone,texte,action){const b=document.createElement('button');b.type='button';b.className='cat';b.textContent=texte;b.onclick=action;zone.append(b)}
+bouton($('filtres'),'Tous',()=>filtrer(-1));
+OCC.forEach((o,i)=>{bouton($('filtres'),o[1],()=>filtrer(i));bouton($('liste-cat'),`${o[0]} ${o[1]}`,()=>{filtrer(i);aller('modeles')})});
+cartes($('populaires'),[0,2,4,7].map(i=>MODELES[i]));filtrer(-1);
 $('creer').onclick=()=>location.hash='';
 
 // Animations
@@ -140,11 +200,18 @@ function feu(){const a=Math.random()*c.width,b=Math.random()*c.height*.6,h=['#e9
 for(let i=0;i<60;i++){const t=Math.random()*6.28,v=Math.random()*4+1;etincelles.push({x:a,y:b,u:Math.cos(t)*v,w:Math.sin(t)*v,l:1,h})}}
 (function boucle(){x.clearRect(0,0,c.width,c.height);etincelles=etincelles.filter(p=>p.l>0);
 for(const p of etincelles){p.x+=p.u;p.y+=p.w;p.w+=.04;p.l-=.012;x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.h;x.fillRect(p.x,p.y,3,3)}requestAnimationFrame(boucle)})();
+function forme(nom){const s=document.createElement('span');s.className='pluie '+nom;
+  s.style.left=Math.random()*92+'%';
+  if(nom==='confetti')s.style.background=['#ff3b3b','#3d8bff','#ffe135','#2ecc55','#e9bd4b'][Math.random()*5|0];
+  if(nom==='filante'){s.style.top=Math.random()*50+'vh';s.style.left=Math.random()*100-30+'%'}
+  if(nom==='bulle')s.style.width=s.style.height=18+Math.random()*28+'px';
+  document.body.append(s);setTimeout(()=>s.remove(),7000)}
 function pluie(signe){const s=document.createElement('span');s.className='pluie';s.textContent=signe;s.style.left=Math.random()*92+'%';document.body.append(s);setTimeout(()=>s.remove(),6000)}
 $('ouvrir').onclick=()=>{$('ferme').hidden=true;$('ouvert').hidden=false;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const effet=donnees.t===1?()=>pluie('❤️'):donnees.t===2?()=>pluie('⭐'):feu;
-  effet();minuteur=setInterval(()=>{if(!document.hidden)effet()},donnees.t?350:800)};
+  const E={1:[()=>pluie('❤️'),350],2:[()=>pluie('⭐'),350],3:[()=>forme('confetti'),90],4:[()=>forme('petale'),300],5:[()=>forme('filante'),400],6:[()=>forme('bulle'),300]};
+  const [effet,delai]=E[donnees.t]||[feu,800];
+  effet();minuteur=setInterval(()=>{if(!document.hidden)effet()},delai)};
 for(let i=0;i<70;i++){const e=document.createElement('i');e.className='etoile';e.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*2}s`;document.body.prepend(e)}
 addEventListener('hashchange',route);route();
 </script>
