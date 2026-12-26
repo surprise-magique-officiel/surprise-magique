@@ -91,6 +91,7 @@ main.large{max-width:62rem}
 <button class="btn">Créer ma surprise</button>
 </form>
 </div>
+<div style="max-width:22rem;margin:auto"><a class="btn bis avis" href="https://docs.google.com/forms/d/e/1FAIpQLSdae-cbqSkouv489lU9Kq9AAazmcLRbJeHb_8EU2Wk-srSsgQ/viewform" target="_blank" rel="noopener">💬 Donner mon avis</a></div>
 </section>
 
 <section id="pret" hidden>
@@ -112,6 +113,7 @@ main.large{max-width:62rem}
 <div id="ouvert" hidden>
 <div id="texte"><h1 id="titre"></h1><p id="pour"></p><p id="msg"></p><p>Avec toute mon affection,<br><span id="de"></span></p></div>
 <a class="btn bis" id="creer">Créer ma propre surprise</a>
+<a class="btn bis avis" href="https://docs.google.com/forms/d/e/1FAIpQLSdae-cbqSkouv489lU9Kq9AAazmcLRbJeHb_8EU2Wk-srSsgQ/viewform" target="_blank" rel="noopener">💬 Donner mon avis</a>
 </div>
 </section>
 </main>
@@ -164,6 +166,7 @@ function route(){
 }
 
 function compter(nom){if(window.goatcounter&&goatcounter.count)goatcounter.count({path:nom,title:nom,event:true})}
+document.querySelectorAll('.avis').forEach(a=>a.onclick=()=>compter('avis'));
 $('form').onsubmit=ev=>{ev.preventDefault();
   const d=[+document.querySelector('[name=occ]:checked').value,$('dest').value.trim(),$('exp').value.trim(),$('message').value.trim(),+$('type').value];
   if(!d[1]||!d[2]||!d[3])return alert('Veuillez remplir tous les champs.');
