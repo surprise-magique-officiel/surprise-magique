@@ -78,6 +78,8 @@ main.large{max-width:62rem}
 <input type="text" id="exp" maxlength="30" required>
 <label for="message">Votre message</label>
 <textarea id="message" rows="5" maxlength="500" required></textarea>
+<label for="fin">Formule de fin (facultatif)</label>
+<input type="text" id="fin" maxlength="60" placeholder="Laissez vide : adaptée à l’occasion">
 <label for="type">Type de surprise</label>
 <select id="type">
 <option value="0">Feux d’artifice</option>
@@ -111,7 +113,7 @@ main.large{max-width:62rem}
 <button class="btn" id="ouvrir">Toucher pour ouvrir</button>
 </div>
 <div id="ouvert" hidden>
-<div id="texte"><h1 id="titre"></h1><p id="pour"></p><p id="msg"></p><p>Avec toute mon affection,<br><span id="de"></span></p></div>
+<div id="texte"><h1 id="titre"></h1><p id="pour"></p><p id="msg"></p><p><span id="formule"></span><br><span id="de"></span></p></div>
 <a class="btn bis" id="creer">Créer ma propre surprise</a>
 <a class="btn bis avis" href="https://docs.google.com/forms/d/e/1FAIpQLSdae-cbqSkouv489lU9Kq9AAazmcLRbJeHb_8EU2Wk-srSsgQ/viewform" target="_blank" rel="noopener">💬 Donner mon avis</a>
 </div>
@@ -152,13 +154,14 @@ function route(){
   const h=location.hash;
   if(!h.startsWith('#s='))return montrer('accueil');
   try{
-    const [o,d,e,m,t]=decoder(h.slice(3));
+    const [o,d,e,m,t,fin]=decoder(h.slice(3));
     if(!OCC[o])throw 0;
     donnees={o,t};
     $('annonce').textContent=`${String(e).slice(0,30)} vous a envoyé une surprise 🎁`;
     $('titre').textContent=`${OCC[o][0]} ${OCC[o][2]}`;
     couleurs($('pour'),String(d).slice(0,30));
     couleurs($('de'),String(e).slice(0,30));
+    $('formule').textContent=String(fin||FINS[o]).slice(0,60);
     $('msg').textContent=String(m).slice(0,500);
     $('ferme').hidden=false;$('ouvert').hidden=true;
     montrer('surprise');
@@ -167,8 +170,10 @@ function route(){
 
 function compter(nom){if(window.goatcounter&&goatcounter.count)goatcounter.count({path:nom,title:nom,event:true})}
 document.querySelectorAll('.avis').forEach(a=>a.onclick=()=>compter('avis'));
+// Une formule par occasion, dans le même ordre que OCC
+const FINS=['Avec toute mon amitié,','Avec tout mon amour,','Meilleurs vœux,','Avec mes sincères félicitations,','Avec tout mon amour,','Avec toute ma reconnaissance,','Bravo encore,','Ton amitié compte pour moi,','Courage et à bientôt,'];
 $('form').onsubmit=ev=>{ev.preventDefault();
-  const d=[+document.querySelector('[name=occ]:checked').value,$('dest').value.trim(),$('exp').value.trim(),$('message').value.trim(),+$('type').value];
+  const d=[+document.querySelector('[name=occ]:checked').value,$('dest').value.trim(),$('exp').value.trim(),$('message').value.trim(),+$('type').value,$('fin').value.trim()];
   if(!d[1]||!d[2]||!d[3])return alert('Veuillez remplir tous les champs.');
   const url=base+'#s='+coder(d);
   $('lien').value=url;$('voir').href=url;
