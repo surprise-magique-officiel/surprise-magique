@@ -1,6 +1,6 @@
 // Surprise Magique : toujours la version en ligne d’abord, le cache seulement sans connexion.
-const CACHE = 'surprise-magique-v1'; // augmentez ce numéro si vous changez les icônes
-const FICHIERS = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const CACHE = 'surprise-magique-v2'; // augmentez ce numéro si vous changez les icônes
+const FICHIERS = ['./', 'manifest.webmanifest', 'icon-v2-192.png', 'icon-v2-512.png', 'icon-v2-maskable-512.png', 'apple-touch-icon-v2.png'];
 const POLICES = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
