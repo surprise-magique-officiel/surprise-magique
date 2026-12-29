@@ -1,6 +1,7 @@
 // Surprise Magique : toujours la version en ligne d’abord, le cache seulement sans connexion.
 const CACHE = 'surprise-magique-v2'; // augmentez ce numéro si vous changez les icônes
 const FICHIERS = ['./', 'manifest.webmanifest', 'icon-v2-192.png', 'icon-v2-512.png', 'icon-v2-maskable-512.png', 'apple-touch-icon-v2.png'];
+const A_LA_DEMANDE = ['feu_artifice_15_secondes.mp3']; // gardés après la première utilisation
 const POLICES = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
@@ -17,7 +18,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = new URL(req.url);
   if (POLICES.includes(url.origin)) {
     e.respondWith(caches.open(CACHE).then(async c => {
@@ -34,11 +35,11 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin || !url.pathname.startsWith(base)) return;
   // La partie après # (la surprise) n’arrive jamais ici : elle n’est pas enregistrée.
   const nom = url.pathname.slice(base.length);
-  const cle = req.mode === 'navigate' && (nom === '' || nom === 'index.html') ? './' : (FICHIERS.includes(nom) ? nom : null);
+  const cle = req.mode === 'navigate' && (nom === '' || nom === 'index.html') ? './' : (FICHIERS.includes(nom) || A_LA_DEMANDE.includes(nom) ? nom : null);
   if (!cle) return;
   e.respondWith(fetch(req.url, { cache: 'no-cache' })
     .then(async rep => {
-      if (rep.ok) await (await caches.open(CACHE)).put(cle, rep.clone());
+      if (rep.status === 200) await (await caches.open(CACHE)).put(cle, rep.clone());
       return rep;
     })
     .catch(async () => (await caches.match(cle)) || Response.error()));

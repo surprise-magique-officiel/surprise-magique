@@ -133,6 +133,7 @@ main.large{max-width:62rem}
 </section>
 
 <section id="surprise" hidden>
+<button class="cat" id="son" type="button" hidden></button>
 <div id="ferme">
 <h1>Surprise Magique</h1>
 <p id="annonce"></p>
@@ -176,7 +177,7 @@ Array.from(nom).forEach((l,i)=>{const s=document.createElement('span');s.textCon
 let donnees,minuteur;
 function montrer(id){['accueil','pret','surprise'].forEach(s=>$(s).hidden=s!==id);$('nav').hidden=id==='surprise';document.querySelector('main').classList.toggle('large',id==='accueil');scrollTo(0,0)}
 function route(){
-  clearInterval(minuteur);etincelles=[];
+  clearInterval(minuteur);etincelles=[];arreterSon();
   const h=location.hash;
   if(!h.startsWith('#s='))return montrer('accueil');
   try{
@@ -191,6 +192,7 @@ function route(){
     $('formule').textContent=String(fin||FINS[o]).slice(0,60);
     $('msg').textContent=String(m).slice(0,500);
     $('ferme').hidden=false;$('ouvert').hidden=true;
+    feuEnCours=![1,2,3,4,5,6].includes(t)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;boutonSon();
     montrer('surprise');
   }catch{alert('Ce lien est incomplet ou abîmé.');location.hash=''}
 }
@@ -270,6 +272,32 @@ $('creer').onclick=()=>location.hash='';
 // Animations
 const c=$('c'),x=c.getContext('2d');let etincelles=[];
 function taille(){c.width=innerWidth;c.height=innerHeight}taille();addEventListener('resize',taille);
+// Son des feux d’artifice : véritable enregistrement, chargé seulement pour cet effet
+const SON='feu_artifice_15_secondes.mp3';
+const PICS=[0.62,1.2,3.1,5.48,6.7,8.18,9.64,10.42,11.6,12.82,13.44,14.16]; // explosions du MP3 (secondes)
+let sonActif=true,feuEnCours=false,bloque=false,piste,sonCharge,sonPret,dernier=0,rafSon;
+try{sonActif=localStorage.getItem('sm-son')!=='non'}catch{}
+function chargerSon(){ // copie complète en mémoire (et dans le cache pour le hors connexion)
+  if(!sonCharge)sonCharge=fetch(SON).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{sonPret=URL.createObjectURL(b)}).catch(()=>{sonCharge=null})}
+const passes=()=>PICS.filter(p=>p<=piste.currentTime).length;
+function suivre(){ // une explosion visuelle à chaque explosion entendue
+  if(!piste||piste.paused)return;
+  const n=passes();if(n>dernier)feu();dernier=n;rafSon=requestAnimationFrame(suivre)}
+function jouerSon(){
+  if(!sonActif||!feuEnCours||$('ouvert').hidden||document.hidden)return;
+  if(!piste){piste=new Audio();piste.preload='none';piste.loop=true;
+    piste.addEventListener('playing',()=>{cancelAnimationFrame(rafSon);dernier=passes();suivre()});
+    piste.addEventListener('error',()=>{piste.removeAttribute('src');bloque=true;boutonSon()})}
+  if(!piste.getAttribute('src'))piste.src=sonPret||SON;
+  piste.play().then(()=>{bloque=false;boutonSon()}).catch(e=>{if(e.name!=='AbortError'){bloque=true;boutonSon()}})} // une seule piste : jamais de sons superposés
+function pauseSon(){cancelAnimationFrame(rafSon);if(piste)piste.pause()}
+function boutonSon(){$('son').hidden=!feuEnCours;$('son').textContent=!sonActif?'🔇 Son coupé':bloque?'▶️ Activer le son':'🔊 Son activé';$('son').setAttribute('aria-pressed',sonActif&&!bloque);
+  if(feuEnCours&&sonActif)chargerSon()}
+function arreterSon(){pauseSon();if(piste&&piste.readyState)piste.currentTime=0;feuEnCours=false;bloque=false;boutonSon()}
+$('son').onclick=()=>{sonActif=bloque?true:!sonActif;bloque=false;try{localStorage.setItem('sm-son',sonActif?'oui':'non')}catch{}
+  boutonSon();if(sonActif)jouerSon();else pauseSon()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseSon();else jouerSon()});
+addEventListener('pagehide',pauseSon);
 function feu(){const a=Math.random()*c.width,b=Math.random()*c.height*.6,h=['#e9bd4b','#ffe08a','#b8860b','#fbf3dc'][Math.random()*4|0];
 for(let i=0;i<60;i++){const t=Math.random()*6.28,v=Math.random()*4+1;etincelles.push({x:a,y:b,u:Math.cos(t)*v,w:Math.sin(t)*v,l:1,h})}}
 (function boucle(){x.clearRect(0,0,c.width,c.height);etincelles=etincelles.filter(p=>p.l>0);
@@ -285,7 +313,8 @@ $('ouvrir').onclick=()=>{compter('surprise-ouverte');$('ferme').hidden=true;$('o
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const E={1:[()=>pluie('❤️'),350],2:[()=>pluie('⭐'),350],3:[()=>forme('confetti'),90],4:[()=>forme('petale'),300],5:[()=>forme('filante'),400],6:[()=>forme('bulle'),300]};
   const [effet,delai]=E[donnees.t]||[feu,800];
-  effet();minuteur=setInterval(()=>{if(!document.hidden)effet()},delai)};
+  if(effet===feu){feuEnCours=true;boutonSon();jouerSon()}
+  effet();minuteur=setInterval(()=>{if(!document.hidden&&!(effet===feu&&piste&&!piste.paused))effet()},delai)};
 for(let i=0;i<70;i++){const e=document.createElement('i');e.className='etoile';e.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*2}s`;document.body.prepend(e)}
 initDecos();
 addEventListener('hashchange',route);route();
