@@ -71,8 +71,13 @@ main.large{max-width:62rem}
 .deco:not(.sans) :is(#pour,#de,#pour span,#de span){color:var(--titre)!important;font-family:"Great Vibes","Z003",cursive;font-weight:400}
 .deco:not(.sans) :is(#pour,#de){font-size:2.3rem}
 .deco:not(.sans) p{margin:10px 0}
-#apercu{font-size:.95rem;overflow-wrap:anywhere}#apercu h3{color:var(--or);margin:0 0 8px}#apercu p{margin:6px 0}
+#apercu{font-size:.95rem;overflow-wrap:anywhere}#apercu h3{margin:0 0 8px}#apercu.sans h3{color:var(--or)}#apercu p{margin:6px 0}
 #decos{margin:10px 0}
+.cadre-photo{display:block;border:3px solid #e9bd4b;border-radius:22px;box-shadow:0 0 0 2px #000,0 0 0 4px #b8860b,0 6px 20px #e9bd4b55}
+#toile{position:static;pointer-events:auto;width:min(260px,100%);height:auto;aspect-ratio:1;margin:14px auto;touch-action:none;cursor:grab;background:#111}
+#a-photo{width:min(200px,72%);margin:14px auto}
+#photo-recue{width:min(240px,80%);aspect-ratio:1;margin:14px auto}
+#texte>:nth-child(5){animation-delay:4.8s}
 </style>
 </head>
 <body>
@@ -112,17 +117,31 @@ main.large{max-width:62rem}
 <option value="5">Étoiles filantes 🌠</option>
 <option value="6">Bulles lumineuses ✨</option>
 </select>
+<label for="fichier">Photo (facultatif)</label>
+<input type="file" id="fichier" accept="image/jpeg,image/png,image/webp" hidden>
+<button class="btn bis" type="button" id="ajouter">📷 Ajouter ma photo</button>
+<p id="erreur-photo" role="alert" hidden></p>
+<div id="editeur" hidden>
+<canvas id="toile" class="cadre-photo" width="800" height="800" tabindex="0" aria-label="Cadrage : faites glisser la photo ou utilisez les flèches"></canvas>
+<p>Faites glisser la photo pour la placer.</p>
+<label for="zoom">Zoom</label><input type="range" id="zoom" min="1" max="4" step="0.01" value="1" style="width:100%">
+<button class="btn bis" type="button" id="remplacer">Remplacer</button>
+<button class="btn bis" type="button" id="supprimer">Supprimer</button>
+<p><small>En créant la surprise, cette photo sera mise en ligne : toute personne ayant le lien pourra la voir. N’envoyez que des photos autorisées.</small></p>
+</div>
 <label>Décoration</label>
 <div class="cats" id="familles"></div>
 <div class="cats" id="decos"></div>
-<div class="deco" id="apercu" aria-live="polite"><div class="contenu"><h3 id="a-titre"></h3><p id="a-pour"></p><p id="a-msg"></p><p id="a-de"></p></div></div>
-<button class="btn">Créer ma surprise</button>
+<div class="deco" id="apercu" aria-live="polite"><div class="contenu"><h3 id="a-titre"></h3><img id="a-photo" class="cadre-photo" alt="Votre photo" hidden><p id="a-pour"></p><p id="a-msg"></p><p id="a-de"></p></div></div>
+<p id="envoi" role="status" hidden></p>
+<button class="btn" id="creer-surprise">Créer ma surprise</button>
 </form>
 </div>
 <div style="max-width:22rem;margin:auto"><a class="btn bis avis" href="https://docs.google.com/forms/d/e/1FAIpQLSdae-cbqSkouv489lU9Kq9AAazmcLRbJeHb_8EU2Wk-srSsgQ/viewform" target="_blank" rel="noopener">💬 Donner mon avis</a></div>
 </section>
 
 <section id="pret" hidden>
+<p id="note-photo" role="status" hidden>📷 Votre photo est en ligne. Toute personne ayant ce lien peut la voir.</p>
 <h2>Votre surprise est prête 🎉</h2>
 <p id="alerte" hidden>⚠️ Mettez d’abord ce site en ligne : ce lien ne marchera pas sur un autre téléphone.</p>
 <input type="text" id="lien" readonly aria-label="Lien de la surprise">
@@ -140,7 +159,7 @@ main.large{max-width:62rem}
 <button class="btn" id="ouvrir">Toucher pour ouvrir</button>
 </div>
 <div id="ouvert" hidden>
-<div class="deco" id="cadre"><div id="texte" class="contenu"><h1 id="titre"></h1><p id="pour"></p><p id="msg"></p><p><span id="formule"></span><br><span id="de"></span></p></div></div>
+<div class="deco" id="cadre"><div id="texte" class="contenu"><h1 id="titre"></h1><img id="photo-recue" class="cadre-photo" alt="Photo de la surprise" hidden><p id="pour"></p><p id="msg"></p><p><span id="formule"></span><br><span id="de"></span></p></div></div>
 <a class="btn bis" id="creer">Créer ma propre surprise</a>
 <a class="btn bis avis" href="https://docs.google.com/forms/d/e/1FAIpQLSdae-cbqSkouv489lU9Kq9AAazmcLRbJeHb_8EU2Wk-srSsgQ/viewform" target="_blank" rel="noopener">💬 Donner mon avis</a>
 </div>
@@ -181,7 +200,8 @@ function route(){
   const h=location.hash;
   if(!h.startsWith('#s='))return montrer('accueil');
   try{
-    const [o,d,e,m,t,fin,deco]=decoder(h.slice(3));
+    const [o,d,e,m,t,fin,deco,img]=decoder(h.slice(3));
+    montrerPhoto(img);
     decorer($('cadre'),deco);
     if(!OCC[o])throw 0;
     donnees={o,t};
@@ -237,14 +257,51 @@ function famille(n){
   choisir(decoChoisie)}
 function initDecos(){FAMILLES.forEach((nom,i)=>bouton($('familles'),nom,()=>famille(i)));famille(0);
   $('form').addEventListener('input',apercu);document.addEventListener('click',()=>setTimeout(apercu))}
-$('form').onsubmit=ev=>{ev.preventDefault();
+// Photos en ligne : Cloudinary, envoi non signé (aucune clé secrète ici)
+const NUAGE='tlshta2j',PRESET='surprise_magique_photos',DOSSIER='surprise_magique/photos',MAXI=2*1024*1024;
+const CHEMIN=/^v\d+\/[\w\-./%]+\.(jpg|jpeg|png|webp)$/; // seul ce format est accepté dans un lien
+let envoiEnCours=false,dejaEnvoyee={image:'',chemin:''};
+function montrerPhoto(chemin){
+  const i=$('photo-recue');i.removeAttribute('src');i.hidden=true;i.alt='Photo de la surprise';
+  if(typeof chemin!=='string'||!CHEMIN.test(chemin)||chemin.includes('..'))return;
+  i.hidden=false;i.onerror=()=>{i.alt='La photo ne peut pas être chargée. Vérifiez la connexion puis rechargez la page.'};
+  i.src=`https://res.cloudinary.com/${NUAGE}/image/upload/${chemin}`}
+function etatEnvoi(t){$('envoi').textContent=t;$('envoi').hidden=!t}
+const enBlob=q=>new Promise(r=>toile.toBlob(r,'image/jpeg',q));
+async function envoyerPhoto(){
+  const image=toile.toDataURL('image/jpeg',.85);
+  if(image===dejaEnvoyee.image)return dejaEnvoyee.chemin; // photo inchangée : pas de second envoi
+  if(!navigator.onLine)throw new Error('Pas de connexion Internet.');
+  let q=.85,blob=await enBlob(q);
+  while(blob&&blob.size>=MAXI&&q>.3){q-=.15;blob=await enBlob(q)}
+  if(!blob||blob.size>=MAXI)throw new Error('La photo n’a pas pu être réduite sous 2 Mo.');
+  const donneesEnvoi=new FormData();
+  donneesEnvoi.append('file',blob,'photo.jpg');donneesEnvoi.append('upload_preset',PRESET);donneesEnvoi.append('folder',DOSSIER);
+  const reponse=await new Promise((ok,non)=>{const x=new XMLHttpRequest();
+    x.open('POST',`https://api.cloudinary.com/v1_1/${NUAGE}/image/upload`);x.timeout=60000;
+    x.upload.onprogress=e=>{if(e.lengthComputable)etatEnvoi(`Envoi de la photo… ${Math.round(100*e.loaded/e.total)} %`)};
+    x.onload=()=>{let r={};try{r=JSON.parse(x.responseText)}catch{}
+      x.status===200&&r.secure_url?ok(r):non(new Error(r.error&&r.error.message||'Réponse inattendue ('+x.status+').'))};
+    x.onerror=()=>non(new Error('Connexion impossible.'));x.ontimeout=()=>non(new Error('L’envoi a pris trop de temps.'));
+    x.send(donneesEnvoi)});
+  const chemin=String(reponse.secure_url).split('/image/upload/')[1]||'';
+  if(!CHEMIN.test(chemin))throw new Error('Adresse de photo inattendue.');
+  dejaEnvoyee={image,chemin};return chemin}
+$('form').onsubmit=async ev=>{ev.preventDefault();if(envoiEnCours)return;
   const d=[+document.querySelector('[name=occ]:checked').value,$('dest').value.trim(),$('exp').value.trim(),$('message').value.trim(),+$('type').value,$('fin').value.trim(),decoChoisie];
   if(!d[1]||!d[2]||!d[3])return alert('Veuillez remplir tous les champs.');
+  etatEnvoi('');
+  if(photo){
+    envoiEnCours=true;$('creer-surprise').disabled=true;$('form').inert=true;etatEnvoi('Envoi de la photo…');
+    try{d.push(await envoyerPhoto());etatEnvoi('')}
+    catch(err){etatEnvoi(`⚠️ La photo n’a pas été envoyée. ${err.message} Touchez « Créer ma surprise » pour réessayer, ou supprimez la photo pour continuer sans elle.`);return}
+    finally{envoiEnCours=false;$('creer-surprise').disabled=false;$('form').inert=false}
+  }
   const url=base+'#s='+coder(d);
   $('lien').value=url;$('voir').href=url;
   $('whatsapp').href='https://wa.me/?text='+encodeURIComponent(`🎁 J’ai une surprise pour toi : ${url}`);
   $('alerte').hidden=/^https?:/.test(location.protocol);
-  montrer('pret');compter('surprise-creee');
+  montrer('pret');compter('surprise-creee');$('note-photo').hidden=!photo;
 };
 $('whatsapp').onclick=()=>compter('partage-whatsapp');
 $('copier').onclick=async()=>{compter('lien-copie');
@@ -318,6 +375,40 @@ $('ouvrir').onclick=()=>{compter('surprise-ouverte');$('ferme').hidden=true;$('o
   effet();minuteur=setInterval(()=>{if(!document.hidden&&!(effet===feu&&piste&&!piste.paused))effet()},delai)};
 for(let i=0;i<70;i++){const e=document.createElement('i');e.className='etoile';e.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*2}s`;document.body.prepend(e)}
 initDecos();
+
+// Photo personnelle : traitée uniquement sur cet appareil, jamais envoyée ni mise dans le lien
+let photo=null,px=0,py=0,doigt=null,attente=0;
+const toile=$('toile'),crayon=toile.getContext('2d');
+function dessiner(){
+  if(!photo)return;
+  const k=800/Math.min(photo.width,photo.height)*$('zoom').value,l=photo.width*k,h=photo.height*k;
+  px=Math.min(0,Math.max(800-l,px));py=Math.min(0,Math.max(800-h,py)); // le cadre reste toujours rempli
+  crayon.fillStyle='#000';crayon.fillRect(0,0,800,800);crayon.drawImage(photo,px,py,l,h);
+  if(!attente)attente=requestAnimationFrame(()=>{attente=0;if(photo)$('a-photo').src=toile.toDataURL('image/jpeg',.85)})}
+function centrer(){const k=800/Math.min(photo.width,photo.height);$('zoom').value=1;zoomActuel=1;px=(800-photo.width*k)/2;py=(800-photo.height*k)/2;dessiner()}
+function erreurPhoto(t){$('erreur-photo').textContent=t;$('erreur-photo').hidden=!t}
+function retirer(){photo=null;etatEnvoi('');$('editeur').hidden=$('a-photo').hidden=true;$('a-photo').removeAttribute('src');$('ajouter').hidden=false;$('fichier').value='';erreurPhoto('')}
+$('ajouter').onclick=$('remplacer').onclick=()=>{$('fichier').value='';$('fichier').click()};
+$('supprimer').onclick=retirer;
+$('fichier').onchange=()=>{
+  const f=$('fichier').files[0];if(!f)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(f.type))return erreurPhoto('Format refusé. Choisissez une photo JPEG, PNG ou WebP.');
+  if(f.size>20*1024*1024)return erreurPhoto('Photo trop lourde (20 Mo maximum).');
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{ // copie réduite pour ménager la mémoire du téléphone
+    const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c2=document.createElement('canvas');
+    c2.width=Math.round(img.naturalWidth*k)||1;c2.height=Math.round(img.naturalHeight*k)||1;
+    c2.getContext('2d').drawImage(img,0,0,c2.width,c2.height);URL.revokeObjectURL(url);
+    photo=c2;erreurPhoto('');$('editeur').hidden=$('a-photo').hidden=false;$('ajouter').hidden=true;centrer()};
+  img.onerror=()=>{URL.revokeObjectURL(url);erreurPhoto('Impossible d’ouvrir cette image. Choisissez une photo JPEG ou PNG.')};
+  img.src=url};
+$('zoom').oninput=()=>{ // zoom autour du centre du cadre
+  const avant=zoomActuel;zoomActuel=+$('zoom').value;const r=zoomActuel/avant;px=400-(400-px)*r;py=400-(400-py)*r;dessiner()};
+let zoomActuel=1;
+toile.onpointerdown=e=>{doigt=[e.clientX,e.clientY];toile.setPointerCapture(e.pointerId)};
+toile.onpointermove=e=>{if(!doigt)return;const k=800/toile.clientWidth;px+=(e.clientX-doigt[0])*k;py+=(e.clientY-doigt[1])*k;doigt=[e.clientX,e.clientY];dessiner()};
+toile.onpointerup=toile.onpointercancel=()=>doigt=null;
+toile.onkeydown=e=>{const d={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[e.key];if(d){e.preventDefault();px+=d[0];py+=d[1];dessiner()}};
 addEventListener('hashchange',route);route();
 </script>
 <script>window.goatcounter={path:location.pathname}</script>
